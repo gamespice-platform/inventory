@@ -1,0 +1,15 @@
+# Runtime scripts checked by gs-ci scripts/check-gd-perf.py (tools/gd_perf_lint.py).
+# One fnmatch glob per line over tracked paths. Baseline: ci/efficiency/gd-perf.tsv (shrink only).
+addons/gs_inventory/core/gs_inv_catalogue.gd
+addons/gs_inventory/core/gs_inv_container.gd
+addons/gs_inventory/core/gs_inv_doc.gd
+addons/gs_inventory/core/gs_inv_item.gd
+addons/gs_inventory/core/gs_inv_loadout_link.gd
+addons/gs_inventory/core/gs_inv_op.gd
+addons/gs_inventory/core/gs_inv_query.gd
+addons/gs_inventory/gs_inventory_plugin.gd
+addons/gs_inventory/runtime/gs_inv_manager.gd
+addons/gs_inventory/runtime/gs_inv_panel.gd
+
+# Run once or per event (specs, validation, parsing, serialization), not per frame:
+cold+: ^(from_.*|to_.*|describe.*|specs|cvar_specs|set_cvar|follow_cvars|validate.*|parse_.*|_parse_.*|serialize.*|deserialize.*|save.*|_save.*|open.*|close.*|start.*|stop.*|connect.*|disconnect.*)$
