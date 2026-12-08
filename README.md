@@ -4,9 +4,28 @@ An inventory that a server can check: grids, stacks, weight, equipment slots and
 
 A [GameSpice](https://gamespice.net) addon, MIT licensed, built with Claude Code, with a headless suite in `examples/inventory_selftest.tscn`. It is used for real: the games in [Zee's Games](https://zeesgames.com) are built on the GameSpice addons and run on live servers.
 
-## Install
+## Install / Getting started
 
 Copy `addons/gs_inventory/` and [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` into your project and enable gs-inventory in **Project > Project Settings > Plugins**. gs-core is the only dependency. gs-loadout and gs-ui are optional and are reached by name at runtime.
+
+```bash
+git clone https://github.com/gamespice-platform/inventory
+cp -r inventory/addons/gs_inventory your-project/addons/   # then enable the plugin
+```
+
+## What it does
+
+| Class | What it does |
+| --- | --- |
+| `GSInvCatalogue` | Every item and every container shape a game has, as a document. |
+| `GSInvContainer` | One place things go: a grid of cells, or a list of slots. |
+| `GSInvDoc` | A whole inventory: several containers, some of them inside items in the others. |
+| `GSInvItem` | What an item is: a document of ids and numbers, with no content in it. |
+| `GSInvLoadoutLink` | The one file in this addon that knows GameSpice Loadout exists, and it does so by duck typing. |
+| `GSInvManager` | The node a game holds. Ops in, a yes or a no out. |
+| `GSInvOp` | One mutation. Everything that changes an inventory is one of these. |
+| `GSInvPanel` | A grid you can drag things around in, built in code and themed by nothing. |
+| `GSInvQuery` | Sorting and filtering, applied locally and never by a server. |
 
 ## Use
 
@@ -68,6 +87,11 @@ These games include it:
 - [Playlot](https://zeesgames.com/playlot) - the player's backpack and equipment, kept in `playlot_inventory.gd`
 
 The whole collection is at [zeesgames.com](https://zeesgames.com).
+
+## Documentation
+
+- [`docs/design.md`](docs/design.md): Design.
+- [`docs/history.md`](docs/history.md): History.
 
 ## Status
 
