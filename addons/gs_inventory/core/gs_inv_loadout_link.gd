@@ -81,7 +81,8 @@ func usable() -> bool:
 ## Puts everything from a player's loadout into [param container].
 ##
 ## One op per slot, carrying the slot's count when the document has one
-## ([code]count_in(slot, 1)[/code]; absent means one). Returns the ids it could not place. A
+## ([code]count_in(slot, 1)[/code]; absent means one). Returns the ids it could not place, or
+## could only place part of. A
 ## loadout that does not fit in the bag it is being poured into is a configuration mistake,
 ## and the honest answer is to say which items were left rather than to silently drop them
 ## or to refuse the whole match start.
@@ -109,7 +110,7 @@ func fill_from_loadout(
 			continue
 		var n := maxi(1, int(loadout.call("count_in", slot, 1))) if has_counts else 1
 		var res := manager.apply(GSInvOp.add(id, n, container_id), actor)
-		if not res.ok:
+		if not res.ok or int((res.value as Dictionary).get("left", 0)) > 0:
 			missed.append(String(id))
 	return missed
 

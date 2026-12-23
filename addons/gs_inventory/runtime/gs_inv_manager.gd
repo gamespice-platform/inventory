@@ -328,8 +328,8 @@ func _validate_add(op: GSInvOp) -> GSResult:
 		return GSResult.fail(GSError.CODE_INVALID, "no such container '%s'" % op.to_container)
 	if op.count < 1:
 		return GSResult.fail(GSError.CODE_INVALID, "adding %d of something" % op.count)
-	if not c.within_weight(item.weight * float(op.count), catalogue, doc):
-		return GSResult.fail(GSError.CODE_QUOTA, "'%s' is too heavy for that" % op.item)
+	if doc.overloaded_by(item.weight * float(op.count), op.to_container) != &"":
+		return GSResult.fail(GSError.CODE_QUOTA, "'%s' is too heavy for that" % op.item)  # perf-lint: allow string_build a refused op
 	return c.room_for_add(item, op.count, op.to_cell, op.to_rotated, catalogue)
 
 
@@ -367,8 +367,15 @@ func _validate_move(op: GSInvOp) -> GSResult:
 		var w := item.weight * float(entry.get("count", 1))
 		if item.kind == GSInvItem.Kind.CONTAINER:
 			w += doc.weight_of(StringName(str(entry.get("child", ""))))
-		if not to.within_weight(w, catalogue, doc):
-			return GSResult.fail(GSError.CODE_QUOTA, "that is too heavy for '%s'" % to.id)
+		return _validate_weight(w, op)
+	return GSResult.success(null)
+
+
+## Whether what an op moves is light enough for where it goes, and for every bag around that.
+func _validate_weight(weight: float, op: GSInvOp) -> GSResult:
+	var over := doc.overloaded_by(weight, op.to_container, op.from_container)
+	if over != &"":
+		return GSResult.fail(GSError.CODE_QUOTA, "that is too heavy", "for '%s'" % over)  # perf-lint: allow string_build a refused op
 	return GSResult.success(null)
 
 
@@ -389,7 +396,8 @@ func _validate_split(op: GSInvOp) -> GSResult:
 	var to := _container(op.to_container)
 	if to == null:
 		return GSResult.fail(GSError.CODE_INVALID, "no such container")
-	return to.fits(item, op.to_cell, op.to_rotated, catalogue)
+	var fit := to.fits(item, op.to_cell, op.to_rotated, catalogue)
+	return fit if not fit.ok else _validate_weight(item.weight * float(op.count), op)
 
 
 func _validate_merge(op: GSInvOp) -> GSResult:
@@ -406,7 +414,8 @@ func _validate_merge(op: GSInvOp) -> GSResult:
 		return GSResult.fail(GSError.CODE_INVALID, "that does not stack")
 	if int(b.get("count", 1)) >= item.stack_max:
 		return GSResult.fail(GSError.CODE_QUOTA, "that stack is already full")
-	return GSResult.success(null)
+	var take := mini(item.stack_max - int(b.get("count", 1)), int(a.get("count", 1)))
+	return _validate_weight(item.weight * float(take), op)
 
 
 func _validate_take(op: GSInvOp) -> GSResult:
@@ -477,6 +486,7 @@ func _do_add(op: GSInvOp) -> GSResult:
 				# A partial add is reported as a success carrying what did not fit, not
 				# as a failure -- a pickup that half worked has half worked, and rolling
 				# it back to take the other half away is worse for everybody.
+				_open_containers_for(c, made)
 				return GSResult.success({"added": op.count - remaining, "left": remaining})
 			cell = spot["cell"]
 			rotated = bool(spot["rotated"])

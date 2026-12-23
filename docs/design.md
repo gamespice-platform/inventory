@@ -60,6 +60,8 @@ An item moved inside its own container collides with itself. Without `ignore_uid
 
 ## Nesting: bounded, and cycles refused before they exist
 
+A bag's weight counts in every bag around it, so an add, move, split or merge is weighed against each of them (`GSInvDoc.overloaded_by()`), and moving a bag counts the bags inside it towards `max_depth`.
+
 `can_nest()` walks **up** from the destination. A cycle that already exists cannot be detected by anything that traverses the structure looking for one (that traversal is the hang), so the test has to run before the move, every time.
 
 `max_depth` exists because unbounded nesting is a save file whose size is the player's patience and a server that has to walk it on every validation. `_remove_subtree` collects children before erasing anything, because removing while iterating the dictionary being walked is a crash on some sizes and a silent partial removal on others.

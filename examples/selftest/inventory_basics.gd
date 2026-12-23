@@ -347,3 +347,80 @@ func _check(condition: bool, what: String) -> void:
 
 func _line(text: String) -> void:
 	print(text)
+
+
+func _test_bags_keep_the_rules() -> void:
+	_section("A bag inside a bag obeys the same rules")
+
+	var m := _manager()
+	m.apply(GSInvOp.add(&"pouch", 1, &"backpack"))
+	var bag := m.doc.get_container(&"backpack")
+	var pouch_uid: int = bag.entries.keys()[0]
+	var child := StringName(str(bag.entries[pouch_uid].get("child", "")))
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(m.to_dictionary()))
+	_check(m.adopt(saved).ok, "an inventory with a bag in it loads")
+	var pouch := m.doc.get_container(child)
+	_check(
+		pouch.width == 2 and pouch.height == 2,
+		"and the pouch is still a pouch, not the size of the bag it is in"
+	)
+
+	_check(m.apply(GSInvOp.add(&"brick", 1, &"backpack")).ok, "one brick is carried")
+	_check(
+		not m.apply(GSInvOp.add(&"brick", 1, child)).ok,
+		"a second is too heavy for the backpack, also inside the pouch"
+	)
+	var brick_uid := 0
+	bag = m.doc.get_container(&"backpack")
+	for uid: int in bag.entries:
+		if str(bag.entries[uid].get("item", "")) == "brick":
+			brick_uid = uid
+	_check(
+		m.apply(GSInvOp.move(&"backpack", brick_uid, child, Vector2i.ZERO)).ok,
+		"while the one already carried may go into the pouch"
+	)
+	m.queue_free()
+
+	m = _manager()
+	m.doc.get_container(&"belt").weight_cap = 0.05
+	m.apply(GSInvOp.add(&"ammo", 20, &"backpack"))
+	var ammo_uid: int = m.doc.get_container(&"backpack").entries.keys()[0]
+	var split := GSInvOp.split(&"backpack", ammo_uid, 10, Vector2i.ZERO)
+	split.to_container = &"belt"
+	_check(
+		not m.apply(split).ok,
+		"a split into another container is weighed"
+	)
+	split = GSInvOp.split(&"backpack", ammo_uid, 5, Vector2i.ZERO)
+	split.to_container = &"belt"
+	_check(
+		m.apply(split).ok,
+		"and goes through when it is light enough"
+	)
+	var belt_uid: int = m.doc.get_container(&"belt").entries.keys()[0]
+	_check(
+		not m.apply(GSInvOp.merge(&"backpack", ammo_uid, &"belt", belt_uid)).ok,
+		"and so is a merge"
+	)
+	m.queue_free()
+
+	m = _manager()
+	var partial := m.apply(GSInvOp.add(&"pouch", 7, &"backpack"))
+	_check(partial.ok and int(partial.value["left"]) == 1, "six of seven pouches fit")
+	bag = m.doc.get_container(&"backpack")
+	var opened := 0
+	for uid: int in bag.entries:
+		if m.doc.has_container(StringName(str(bag.entries[uid].get("child", "")))):
+			opened += 1
+	_check(opened == 6, "and every one that did opens")
+
+	var uids: Array = bag.entries.keys()
+	var first := StringName(str(bag.entries[uids[0]]["child"]))
+	var second := StringName(str(bag.entries[uids[1]]["child"]))
+	m.apply(GSInvOp.add(&"pouch", 1, first))
+	m.doc.max_depth = 2
+	var deep := GSInvOp.move(&"backpack", int(uids[0]), second, Vector2i.ZERO)
+	_check(not m.apply(deep).ok, "a bag with a bag in it counts both against the depth limit")
+	m.doc.max_depth = 3
+	_check(m.apply(deep).ok, "and moves when there is depth for both")
+	m.queue_free()

@@ -11,8 +11,8 @@ extends "res://examples/selftest/inventory_basics.gd"
 ## godot --headless --path . res://examples/inventory_selftest.tscn
 ## [/codeblock]
 
-const SECTIONS := 11
-const CHECKS := 140
+const SECTIONS := 13
+const CHECKS := 153
 
 
 func _ready() -> void:
@@ -37,6 +37,8 @@ func _run() -> void:
 	await _test_the_panel_asks_the_same_question()
 	_test_the_real_loadout()
 	_test_what_the_wire_found()
+	_test_bags_keep_the_rules()
+	_test_loadout_remainder()
 
 	_line("")
 	_line("%d sections, %d passed, %d failed" % [_section_count, _passed, _failed])
@@ -266,6 +268,18 @@ func _test_query_and_loadout() -> void:
 
 	m.queue_free()
 	fresh.queue_free()
+
+
+func _test_loadout_remainder() -> void:
+	_section("A loadout that only partly fits says so")
+
+	var m := _manager()
+	var brought := FakeLoadout.new()
+	brought.entries = {&"utility": &"pouch"}
+	brought.counts = {&"utility": 7}
+	var missed := GSInvLoadoutLink.of(brought).fill_from_loadout(m, &"backpack")
+	_check(missed.has("pouch"), "seven pouches into room for six reports the pouch")
+	m.queue_free()
 
 
 class FakeLoadout:

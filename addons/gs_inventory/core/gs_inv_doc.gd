@@ -67,12 +67,54 @@ func open_container(
 func depth_of(id: StringName) -> int:
 	var depth := 0
 	var at := id
-	var guard := 0
-	while parents.has(at) and guard < 64:
-		at = StringName(str((parents[at] as Dictionary).get("parent", "")))
+	while parents.has(at) and depth <= parents.size():
+		at = _parent_of(at)
 		depth += 1
-		guard += 1
 	return depth
+
+
+func _parent_of(id: StringName) -> StringName:
+	if not parents.has(id):
+		return &""
+	return parents[id]["parent"]
+
+
+## Whether [param id] is [param holder], or is somewhere inside it.
+func is_within(id: StringName, holder: StringName) -> bool:
+	var at := id
+	var steps := 0
+	while at != holder and parents.has(at) and steps <= parents.size():
+		at = _parent_of(at)
+		steps += 1
+	return at == holder
+
+
+## How many levels of container are inside [param id]. 0 for a bag with no bags in it.
+func height_of(id: StringName) -> int:
+	var deepest := 0
+	for other: StringName in parents:
+		var at := other
+		var up := 0
+		while at != id and parents.has(at) and up <= parents.size():
+			at = _parent_of(at)
+			up += 1
+		if at == id:
+			deepest = maxi(deepest, up)
+	return deepest
+
+
+## The first container that [param added] more weight in [param into] would overload, walking
+## up through every bag holding it, or [code]&""[/code]. [param from] is where the weight is
+## now: a bag that already holds it does not gain any.
+func overloaded_by(added: float, into: StringName, from: StringName = &"") -> StringName:
+	var at := into
+	var steps := 0
+	while containers.has(at) and not is_within(from, at) and steps <= parents.size():
+		if not (containers[at] as GSInvContainer).within_weight(added, _catalogue, self):
+			return at
+		at = _parent_of(at)
+		steps += 1
+	return &""
 
 
 ## Whether [param child] may be put inside [param into]. The cycle and depth test.
@@ -88,18 +130,20 @@ func can_nest(child: StringName, into: StringName) -> GSResult:
 	# in would close the loop.
 	var at := into
 	var guard := 0
-	while parents.has(at) and guard < 64:
+	while parents.has(at) and guard <= parents.size():
 		if at == child:
 			return GSResult.fail(
 				GSError.CODE_FORBIDDEN,
 				"'%s' is already inside '%s'" % [into, child],
 				"putting it in would make a loop, and every traversal of a loop is a hang"
 			)
-		at = StringName(str((parents[at] as Dictionary).get("parent", "")))
+		at = _parent_of(at)
 		guard += 1
-	if max_depth > 0 and depth_of(into) + 1 > max_depth:
+	# The bags inside the moved one go down with it.
+	var deepest := depth_of(into) + 1 + (height_of(child) if max_depth > 0 else 0)
+	if max_depth > 0 and deepest > max_depth:
 		return GSResult.fail(
-			GSError.CODE_FORBIDDEN, "that would be %d containers deep" % (depth_of(into) + 1)
+			GSError.CODE_FORBIDDEN, "that would be %d containers deep" % deepest
 		)
 	return GSResult.success(null)
 
@@ -170,6 +214,7 @@ func adopt(d: Dictionary, catalogue: GSInvCatalogue) -> GSResult:
 	_next_child = int(d.get("next_child", 1))
 
 	var raw: Dictionary = d.get("containers", {})
+	var links: Dictionary = d.get("parents", {})
 	for key in raw.keys():
 		var cd: Dictionary = raw[key]
 		var c := GSInvContainer.new()
@@ -183,7 +228,7 @@ func adopt(d: Dictionary, catalogue: GSInvCatalogue) -> GSResult:
 		# A stored width is a stored copy of a declaration, and the two go out of step the
 		# first time somebody makes a backpack bigger -- with every old save silently
 		# keeping the old size and nothing saying so.
-		var def := catalogue.container(_definition_id_of(StringName(str(key))))
+		var def := _load_definition(StringName(str(key)), d, catalogue)
 		if not def.is_empty():
 			var fresh := GSInvContainer.from_definition(StringName(str(key)), def)
 			c.width = fresh.width
@@ -195,16 +240,27 @@ func adopt(d: Dictionary, catalogue: GSInvCatalogue) -> GSResult:
 		c.adopt(cd)
 		containers[c.id] = c
 
-	var pm: Dictionary = d.get("parents", {})
-	for key in pm.keys():
+	for key in links.keys():
 		parents[StringName(str(key))] = {
-			"parent": StringName(str(pm[key].get("parent", ""))),
-			"uid": int(pm[key].get("uid", 0)),
+			"parent": StringName(str(links[key].get("parent", ""))),
+			"uid": int(links[key].get("uid", 0)),
 		}
 	return GSResult.success(null)
 
 
-## A nested container's id is `<parent>#<n>`; the definition it came from is the item's.
+## The declaration a saved container came from. A nested one is `<parent>#<n>`, which names
+## the bag it is IN: its own size is that of the item holding it, found through the parent.
+func _load_definition(id: StringName, d: Dictionary, catalogue: GSInvCatalogue) -> Dictionary:  # perf-lint: allow untyped_array save JSON
+	var link: Dictionary = d.get("parents", {}).get(String(id), {})  # perf-lint: allow untyped_array save JSON
+	var holder: Dictionary = d.get("containers", {}).get(str(link.get("parent", "")), {})  # perf-lint: allow untyped_array save JSON
+	var uid := str(int(link.get("uid", 0)))
+	var entry: Dictionary = holder.get("entries", {}).get(uid, {})  # perf-lint: allow untyped_array save JSON
+	var item := catalogue.find(StringName(str(entry.get("item", ""))))
+	if item != null and item.kind == GSInvItem.Kind.CONTAINER:
+		return catalogue.container(item.container_id)
+	return catalogue.container(_definition_id_of(id))
+
+
 func _definition_id_of(id: StringName) -> StringName:
 	var s := String(id)
 	var cut := s.find("#")
