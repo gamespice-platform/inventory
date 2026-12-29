@@ -4,6 +4,12 @@ An inventory that a server can check: grids, stacks, weight, equipment slots and
 
 A [GameSpice](https://gamespice.net) addon, MIT licensed, built with Claude Code, with a headless suite in `examples/inventory_selftest.tscn`. It is used for real: the games in [Zee's Games](https://zeesgames.com) are built on the GameSpice addons and run on live servers.
 
+## What it looks like
+
+![The grid inventory panel](https://raw.githubusercontent.com/gamespice-platform/inventory/main/docs/inventory.jpg)
+
+The grid inventory panel, in a demo scene with placeholder data.
+
 ## Install / Getting started
 
 Copy `addons/gs_inventory/` and [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` into your project and enable gs-inventory in **Project > Project Settings > Plugins**. gs-core is the only dependency. gs-loadout and gs-ui are optional and are reached by name at runtime.
