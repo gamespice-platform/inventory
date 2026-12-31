@@ -139,36 +139,11 @@ static func use(from_c: StringName, uid: int, n: int = 1) -> GSInvOp:
 ## The actor is deliberately not included. It is set by the receiver from the connection
 ## the op arrived on, which is the only source that cannot be forged.
 func to_dictionary() -> Dictionary:
-	return {
-		"kind": kind,
-		"from": String(from_container),
-		"from_uid": from_uid,
-		"to": String(to_container),
-		"cell": [to_cell.x, to_cell.y],
-		"rotated": to_rotated,
-		"to_uid": to_uid,
-		"count": count,
-		"item": String(item),
-		"state": state.duplicate(true),
-	}
+	return GSSimInventory.op_to_dictionary(self)
 
 
 static func from_dictionary(d: Dictionary) -> GSInvOp:
-	var o := GSInvOp.new()
-	o.kind = int(d.get("kind", Kind.MOVE)) as Kind
-	o.from_container = StringName(str(d.get("from", "")))
-	o.from_uid = int(d.get("from_uid", 0))
-	o.to_container = StringName(str(d.get("to", "")))
-	var cell: Variant = d.get("cell", [0, 0])
-	if cell is Array and (cell as Array).size() >= 2:
-		o.to_cell = Vector2i(int(cell[0]), int(cell[1]))
-	o.to_rotated = bool(d.get("rotated", false))
-	o.to_uid = int(d.get("to_uid", 0))
-	o.count = int(d.get("count", 1))
-	o.item = StringName(str(d.get("item", "")))
-	var raw_state: Variant = d.get("state", {})
-	o.state = (raw_state as Dictionary).duplicate(true) if raw_state is Dictionary else {}
-	return o
+	return GSSimInventory.op_from_dictionary(d)
 
 
 func describe_line() -> String:

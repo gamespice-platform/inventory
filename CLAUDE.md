@@ -4,10 +4,11 @@ An inventory as a document a server validates, mutated only by ops it can refuse
 
 Read the family [CLAUDE.md](../../CLAUDE.md) first; this file is only what is specific to inventories.
 
-**The distributable is `addons/gs_inventory/`.** It requires [GameSpice Core](../gs-core) and nothing else. gs-loadout is linked only so the self-test can run `GSInvLoadoutLink` against the real document; the addon never names it.
+**The distributable is `addons/gs_inventory/`.** It requires [GameSpice Core](../gs-core) and [GameSpice Sim](../gs-sim): the ops, rewinds, saves and grid queries run in its Rust `inventory_runtime`, and there is no script fallback. gs-loadout is linked only so the self-test can run `GSInvLoadoutLink` against the real document; the addon never names it.
 
 ```bash
 ln -s ../../gs-core/addons/gs_core addons/gs_core
+ln -s ../../gs-sim/addons/gs_sim addons/gs_sim   # with its library installed
 ln -s ../../gs-loadout/addons/gs_loadout addons/gs_loadout   # the self-test only
 ```
 
@@ -42,14 +43,14 @@ The family's two steps ([family CLAUDE.md](../../CLAUDE.md#validating-anything))
 ## Rules that bite
 
 - Every mutation is a `GSInvOp`; never "set the inventory to this". A predicting client keeps its ops in `_pending`. [design](docs/design.md#every-mutation-is-an-op)
-- Rollback restores a snapshot, never an inverse; history is capped at `MAX_HISTORY` (64), and a rewind past it WARNs and needs the server's whole document. [design](docs/design.md#rollback-restores-a-snapshot-not-an-inverse)
-- `rollback(A)` re-applies what came after A; what no longer applies comes back through `dropped`. Rewinds use `_reapply`, never `apply`. [design](docs/design.md#rollback-restores-a-snapshot-not-an-inverse)
+- Rollback restores a snapshot, never an inverse; history is capped at `KEPT` (64, `history.rs`), and a rewind past it WARNs and needs the server's whole document. [design](docs/design.md#rollback-restores-a-snapshot-not-an-inverse)
+- `rollback(A)` re-applies what came after A; what no longer applies comes back through `dropped`. Rewinds use `reapply` (gs-sim `inventory_runtime/history.rs`), never `apply`. [design](docs/design.md#rollback-restores-a-snapshot-not-an-inverse)
 - A server's op on a predicting manager goes through `apply_authoritative`, never `apply` (which sends it back up). [design](docs/design.md#a-servers-op-lands-underneath-the-predictions)
-- Search history by identity (`_history_index`), never by content; a MOVE keeps its uid. [design](docs/design.md#identity-survives-the-wire)
+- Search history by identity (`position` in `history.rs`), never by content; a MOVE keeps its uid. [design](docs/design.md#identity-survives-the-wire)
 - Occupancy is computed, never stored; a container's shape comes from the catalogue on `adopt`, never from the save. [design](docs/design.md#two-derived-things-that-must-never-be-stored)
-- `validate` must ask what `_do_add` will do (`GSInvContainer.room_for_add`); a full bag is `CODE_QUOTA`. [design](docs/design.md#validation-asks-what-applying-will-do)
+- `validate` (`ops.rs`) must ask what the add in `perform.rs` will do; a full bag is `CODE_QUOTA`. [design](docs/design.md#validation-asks-what-applying-will-do)
 - Moving within a container passes `ignore_uid`; never remove-then-place. [design](docs/design.md#ignore_uid-is-not-an-optimisation)
-- `can_nest()` runs before every move, walking up; `_remove_subtree` collects before erasing. [design](docs/design.md#nesting-bounded-and-cycles-refused-before-they-exist)
+- `can_nest()` runs before every move, walking up; `remove_subtree` (`perform.rs`) collects before erasing. [design](docs/design.md#nesting-bounded-and-cycles-refused-before-they-exist)
 - `actor` comes from the receiver, never the wire; `to_dictionary()` leaves it out. The rate limit is per actor, with `unlimited_actors` for the server's own. [design](docs/design.md#smaller-decisions)
 - Items carry a `name_key` and an icon path, never a name or a `Texture2D`. Sorts break ties on the id. [design](docs/design.md#smaller-decisions)
 - `GSInvPanel._can_drop_data` asks `manager.validate(op)`; never give the panel its own idea of what fits. [design](docs/design.md#the-panel)

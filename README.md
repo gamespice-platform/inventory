@@ -14,7 +14,7 @@ The grid inventory panel, in a demo scene with placeholder data.
 
 ## Install / Getting started
 
-Copy `addons/gs_inventory/` and [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` into your project and enable gs-inventory in **Project > Project Settings > Plugins**. gs-core is the only dependency. gs-loadout and gs-ui are optional and are reached by name at runtime.
+Copy `addons/gs_inventory/` and [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` into your project, install the GameSpice Sim library (`addons/gs_sim/`) and enable gs-inventory in **Project > Project Settings > Plugins**. gs-core and gs-sim are required: every op, rewind, save and grid query runs in gs-sim's Rust. gs-loadout and gs-ui are optional and are reached by name at runtime.
 
 ```bash
 git clone https://github.com/gamespice-platform/inventory
@@ -64,7 +64,7 @@ inv.apply_authoritative(server_op)   # a change the server made: a purchase, a r
 | Topic | Behaviour |
 | --- | --- |
 | Occupancy | Derived from the entries each time (`cells_of()`, `occupied_cells()`), never stored, so it cannot disagree with the item list. |
-| Moving inside a container | `fits(..., ignore_uid)` ignores the item itself, so a one-cell shift works without remove-then-place. |
+| Moving inside a container | The fit test ignores the item itself, so a one-cell shift works without remove-then-place. |
 | Nesting | `max_depth` (default 3, 0 = unlimited) limits bags in bags. `can_nest()` walks up from the destination, so cycles are refused before they exist. |
 | Stacks | A pickup tops up existing stacks first. A partial merge moves what fits and leaves the rest. |
 | Rotation | Tried at every cell, not after a full failed pass. |

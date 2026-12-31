@@ -34,9 +34,9 @@ An op names the change, so the wire format is the op, undo is the op's snapshot,
 
 `apply()` snapshots the document before performing, and both the failure path and `rollback()` restore it. An inverse is tempting and wrong: an op that failed **part-way** is exactly the case an inverse cannot describe, and inventing one is how a rollback becomes a duplication.
 
-The snapshots are bounded at 64 (`MAX_HISTORY`), because an unbounded undo history is a memory leak with a plausible name, the same shape as GameSpice Console's scrollback and GameSpice Timer's `max_replay_seconds`. A rollback or an `apply_authoritative` that has to rewind past the oldest one cannot, and says so at WARN: the caller's copy then needs the server's whole document, which is why game-playlot asks for one past 48 ops in flight.
+The snapshots are bounded at 64 (`KEPT` in gs-sim's `inventory_runtime/history.rs`), because an unbounded undo history is a memory leak with a plausible name, the same shape as GameSpice Console's scrollback and GameSpice Timer's `max_replay_seconds`. A rollback or an `apply_authoritative` that has to rewind past the oldest one cannot, and says so at WARN: the caller's copy then needs the server's whole document, which is why game-playlot asks for one past 48 ops in flight.
 
-`rollback(A)` rewinds to before A and re-applies what came after, without A; what no longer applies is taken out of the pending list, returned, and reported through `dropped`. On a predicting manager a rollback of an op that is not pending does nothing. Every rewind re-applies through `_reapply`, not `apply`: not limited, not vetoed and not sent a second time.
+`rollback(A)` rewinds to before A and re-applies what came after, without A; what no longer applies is taken out of the pending list, returned, and reported through `dropped`. On a predicting manager a rollback of an op that is not pending does nothing. Every rewind re-applies through `reapply` (gs-sim `inventory_runtime/history.rs`), not `apply`: not limited, not vetoed and not sent a second time.
 
 ## A server's op lands underneath the predictions
 
@@ -44,7 +44,7 @@ The snapshots are bounded at 64 (`MAX_HISTORY`), because an unbounded undo histo
 
 ## Identity survives the wire
 
-In one process an op, an entry and an actor can be told apart by being the same object; across a wire each needs a name that survives. So the history is searched by identity (`_history_index`), never by content, whenever the object is to hand. A MOVE within a container edits the entry in place; across containers it keeps the uid unless the destination already uses it (`GSInvContainer.add_entry_keeping`), because uids are per container. A client chains its next op onto the uid its first one predicted, so a re-allocated uid silently names something else.
+In one process an op, an entry and an actor can be told apart by being the same object; across a wire each needs a name that survives. So the history is searched by identity (`position` in `history.rs`), never by content, whenever the object is to hand. A MOVE within a container edits the entry in place; across containers it keeps the uid unless the destination already uses it, because uids are per container. A client chains its next op onto the uid its first one predicted, so a re-allocated uid silently names something else.
 
 ## Two derived things that must never be stored
 
@@ -54,19 +54,19 @@ In one process an op, an entry and an actor can be told apart by being the same 
 
 ## Validation asks what applying will do
 
-`_validate_add` checks room with `GSInvContainer.room_for_add`, which asks exactly what `_do_add` will look for: top-ups first, a named cell, then first-fit. A full container is refused with `CODE_QUOTA`. An ADD that tops up or places anything is still allowed, because a pickup that half fits adds the half. Validation and application asking different questions is how a shop charges for a purchase that then fails.
+The ADD check in gs-sim `inventory_runtime/ops.rs` asks exactly what the add in `perform.rs` will look for: top-ups first, a named cell, then first-fit. A full container is refused with `CODE_QUOTA`. An ADD that tops up or places anything is still allowed, because a pickup that half fits adds the half. Validation and application asking different questions is how a shop charges for a purchase that then fails.
 
 ## `ignore_uid` is not an optimisation
 
-An item moved inside its own container collides with itself. Without `ignore_uid` the only way to move something one cell left is remove-then-place, and that is the version that **loses the item** when the place half fails. It is the argument that makes `fits()` ask the question that was actually meant.
+An item moved inside its own container collides with itself. Without `ignore_uid` the only way to move something one cell left is remove-then-place, and that is the version that **loses the item** when the place half fails. It is the argument that makes the fit test ask the question that was actually meant.
 
 ## Nesting: bounded, and cycles refused before they exist
 
-A bag's weight counts in every bag around it, so an add, move, split or merge is weighed against each of them (`GSInvDoc.overloaded_by()`), and moving a bag counts the bags inside it towards `max_depth`.
+A bag's weight counts in every bag around it, so an add, move, split or merge is weighed against each of them, and moving a bag counts the bags inside it towards `max_depth`.
 
 `can_nest()` walks **up** from the destination. A cycle that already exists cannot be detected by anything that traverses the structure looking for one (that traversal is the hang), so the test has to run before the move, every time.
 
-`max_depth` exists because unbounded nesting is a save file whose size is the player's patience and a server that has to walk it on every validation. `_remove_subtree` collects children before erasing anything, because removing while iterating the dictionary being walked is a crash on some sizes and a silent partial removal on others.
+`max_depth` exists because unbounded nesting is a save file whose size is the player's patience and a server that has to walk it on every validation. `remove_subtree` (`perform.rs`) collects children before erasing anything, because removing while iterating the dictionary being walked is a crash on some sizes and a silent partial removal on others.
 
 ## Smaller decisions
 

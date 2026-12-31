@@ -131,15 +131,11 @@ func meta_value(key: StringName, fallback: Variant = null) -> Variant:
 
 ## The footprint, honouring a rotation.
 func footprint(rotated: bool) -> Vector2i:
-	return Vector2i(size.y, size.x) if rotated and rotatable else size
+	return GSSimInventory.footprint(self, rotated)
 
 
 func has_tag(tag: StringName) -> bool:
 	return tags.has(tag)
-
-
-func fits_slot_tag(tag: StringName) -> bool:
-	return slot_tags.has(tag)
 
 
 func describe_line() -> String:

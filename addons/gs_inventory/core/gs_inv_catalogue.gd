@@ -45,13 +45,11 @@ func add_slots(
 
 
 func find(id: StringName) -> GSInvItem:
-	_ensure_index()
-	return _by_id.get(id)
+	return GSSimInventory.find_item(self, id)
 
 
 func has(id: StringName) -> bool:
-	_ensure_index()
-	return _by_id.has(id)
+	return find(id) != null
 
 
 func container(id: StringName) -> Dictionary:
@@ -68,15 +66,6 @@ func ids() -> Array[StringName]:
 	for i in items:
 		out.append(i.id)
 	return out
-
-
-func _ensure_index() -> void:
-	if _by_id.size() == items.size():
-		return
-	_by_id.clear()
-	for i in items:
-		if i != null:
-			_by_id[i.id] = i
 
 
 func validate() -> GSResult:
