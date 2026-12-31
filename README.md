@@ -2,6 +2,8 @@
 
 An inventory that a server can check: grids, stacks, weight, equipment slots and bags inside bags. Every change is an operation the server can accept or refuse one at a time.
 
+Requires Godot 4.7+.
+
 A [GameSpice](https://gamespice.net) addon, MIT licensed, built with Claude Code, with a headless suite in `examples/inventory_selftest.tscn`. It is used for real: the games in [Zee's Games](https://zeesgames.com) are built on the GameSpice addons and run on live servers.
 
 ## What it looks like
