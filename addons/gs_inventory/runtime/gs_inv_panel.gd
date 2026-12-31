@@ -179,28 +179,14 @@ func dragging_uid() -> int:
 
 ## One cell. Takes the drop, because a cell is what a position means.
 class GSInvCell:
-	extends Control
+	extends GSSimInventoryCell
 
 	var panel: GSInvPanel = null
 	var cell: Vector2i = Vector2i.ZERO
 
-	func _can_drop_data(_at: Vector2, data: Variant) -> bool:
-		# Asked on every frame of a drag, so it has to be cheap -- which it is, because
-		# `validate` is arithmetic over a document and touches no content at all.
-		return data is Dictionary and panel != null and panel.may_drop(data, cell)
-
-	func _drop_data(_at: Vector2, data: Variant) -> void:
-		if data is Dictionary and panel != null:
-			panel.do_drop(data, cell)
-
-	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.04), true)
-		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.10), false, 1.0)
-
-
 ## One item. Starts the drag, because an item is what is being moved.
 class GSInvItemView:
-	extends Button
+	extends GSSimInventoryItem
 
 	var panel: GSInvPanel = null
 	var uid: int = 0
@@ -214,24 +200,3 @@ class GSInvItemView:
 			text = String(item.id) if count <= 1 else "%s x%d" % [item.id, count]
 		clip_text = true
 		mouse_filter = Control.MOUSE_FILTER_PASS
-
-	func _get_drag_data(_at: Vector2) -> Variant:
-		if panel == null or item == null:
-			return null
-		panel.note_pickup(uid)
-
-		# A preview, because a drag with nothing under the cursor is a drag a player cannot
-		# aim. Godot frees it; this does not hold a reference.
-		var preview := Button.new()
-		preview.text = text
-		preview.icon = icon
-		preview.size = size
-		preview.modulate = Color(1, 1, 1, 0.7)
-		set_drag_preview(preview)
-
-		return {
-			"uid": uid,
-			"from": String(panel.container_id),
-			"item": String(item.id),
-			"rotated": false,
-		}
