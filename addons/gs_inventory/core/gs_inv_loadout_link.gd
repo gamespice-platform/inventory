@@ -86,6 +86,7 @@ func usable() -> bool:
 ## loadout that does not fit in the bag it is being poured into is a configuration mistake,
 ## and the honest answer is to say which items were left rather than to silently drop them
 ## or to refuse the whole match start.
+# hot-script: rules runs when a loadout or class is built, checked or changed. Per-tick work here: WRITE IT IN RUST.
 func fill_from_loadout(
 	manager: GSInvManager, container_id: StringName, actor: StringName = &"local"
 ) -> PackedStringArray:

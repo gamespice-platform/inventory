@@ -72,6 +72,7 @@ enum Kind {
 var actor: StringName = &""
 
 
+# hot-script: rules runs when a loadout or class is built, checked or changed. Per-tick work here: WRITE IT IN RUST.
 static func move(
 	from_c: StringName, uid: int, to_c: StringName, cell: Vector2i, rotated: bool = false
 ) -> GSInvOp:

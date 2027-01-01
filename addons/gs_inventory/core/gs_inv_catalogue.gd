@@ -35,6 +35,7 @@ func add_grid(id: StringName, w: int, h: int, weight_cap: float = 0.0) -> GSInvC
 
 
 ## Declares a slot container: [param count] slots, each accepting [param accepts].
+# hot-script: rules runs when a loadout or class is built, checked or changed. Per-tick work here: WRITE IT IN RUST.
 func add_slots(
 	id: StringName, count: int, accepts: Array = [], weight_cap: float = 0.0
 ) -> GSInvCatalogue:
