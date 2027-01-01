@@ -64,7 +64,7 @@ func occupied_cells(catalogue: GSInvCatalogue, ignore_uid: int = 0) -> Dictionar
 ## than after a whole failed pass. Both are deliberate: it is what a player expects
 ## ("it went to the first empty space"), and it is deterministic, which means a server and
 ## a client that both auto-place agree without exchanging anything.
-func first_fit(item: GSInvItem, catalogue: GSInvCatalogue) -> Dictionary:
+func first_fit(item: GSInvItem, catalogue: GSInvCatalogue) -> Dictionary:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	return GSSimInventory.first_fit(self, item, catalogue)
 
 

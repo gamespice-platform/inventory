@@ -198,11 +198,11 @@ func validate(op: GSInvOp) -> GSResult:
 ## or it was already dropped, and a content match in the history would find an identical op
 ## the server ACCEPTED and undo that instead. On an authoritative manager, which has no
 ## pending list, the newest match in the history is undone — what this has always done there.
-func rollback(op_dict: Dictionary) -> Array[Dictionary]:
+func rollback(op_dict: Dictionary) -> Array[Dictionary]:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	return GSSimInventory.rollback(self, op_dict)
 
 
-func confirm(op_dict: Dictionary) -> void:
+func confirm(op_dict: Dictionary) -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	GSSimInventory.confirm(self, op_dict)
 
 
@@ -216,7 +216,7 @@ func to_dictionary() -> Dictionary:
 	return doc.to_dictionary()
 
 
-func adopt(d: Dictionary) -> GSResult:
+func adopt(d: Dictionary) -> GSResult:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	return GSSimInventory.adopt(self, d)
 
 

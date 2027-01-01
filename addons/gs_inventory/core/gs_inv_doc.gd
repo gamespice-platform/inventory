@@ -88,7 +88,7 @@ func to_dictionary() -> Dictionary:
 	return GSSimInventory.save_doc(self)
 
 
-func adopt(d: Dictionary, catalogue: GSInvCatalogue) -> GSResult:
+func adopt(d: Dictionary, catalogue: GSInvCatalogue) -> GSResult:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	return GSSimInventory.load_doc(self, d, catalogue)
 
 
