@@ -7,9 +7,9 @@ addons/gs_inventory/core/gs_inv_catalogue.gd::container::alloc	2
 addons/gs_inventory/core/gs_inv_catalogue.gd::container::untyped_array	2
 addons/gs_inventory/core/gs_inv_catalogue.gd::ids::alloc	1
 addons/gs_inventory/core/gs_inv_catalogue.gd::validate::untyped_array	1
-addons/gs_inventory/core/gs_inv_container.gd::<members>::untyped_array	2
+addons/gs_inventory/core/gs_inv_container.gd::<members>::untyped_array	1
 addons/gs_inventory/core/gs_inv_container.gd::describe_lines::untyped_array	1
-addons/gs_inventory/core/gs_inv_doc.gd::<members>::untyped_array	3
+addons/gs_inventory/core/gs_inv_doc.gd::<members>::untyped_array	2
 addons/gs_inventory/core/gs_inv_doc.gd::ordered_ids::alloc	2
 addons/gs_inventory/core/gs_inv_doc.gd::ordered_ids::dynamic_call	1
 addons/gs_inventory/core/gs_inv_doc.gd::ordered_ids::string_build	1
